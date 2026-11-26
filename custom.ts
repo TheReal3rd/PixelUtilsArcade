@@ -247,6 +247,8 @@ namespace GraphicsUtils {
      */
     //% block
     //% blockId="imageDrawLine" block="Bresenham Draw Line Image:$image X:$posX Y:$posY toX:$posX1 toY:$posY1 Colour:$colour"
+    //% image.shadow="screen_image_picker"
+    //% colour.shadow="colorNumberPicker"
     export function imageDrawLine(image: Image, posX: number, posY: number, posX1: number, posY1: number, colour: number): Image {
         //Bresenham's line algorithm
         //https://en.wikipedia.org/wiki/Bresenham's_line_algorithm
@@ -295,6 +297,8 @@ namespace GraphicsUtils {
      */
     //% block
     //% blockId="imageDrawCircleMidpoint" block="Midpoint Draw Circle Image:$image X:$posX Y:$posY Radius:$radius Colour:$colour"
+    //% image.shadow="screen_image_picker"
+    //% colour.shadow="colorNumberPicker"
     export function imageDrawCircleMidpoint(image: Image, posX: number, posY: number, radius: number, colour: number): Image {
         //https://en.wikipedia.org/wiki/Midpoint_circle_algorithm
         let x = radius;
@@ -322,6 +326,8 @@ namespace GraphicsUtils {
 
     //% block
     //% blockId="imageDrawCircleMidpointFilled" block="Midpoint Draw Circle Filled Image:$image X:$posX Y:$posY Radius:$radius Colour:$colour"
+    //% image.shadow="screen_image_picker"
+    //% colour.shadow="colorNumberPicker"
     export function imageDrawCircleMidpointFilled(image: Image, posX: number, posY: number, radius: number, colour: number): Image {
         //https://en.wikipedia.org/wiki/Midpoint_circle_algorithm
         let x = radius;
@@ -367,6 +373,8 @@ namespace GraphicsUtils {
      */
     //% block
     //% blockId="imageDrawCircle" block="Draw Circle Image:$image X:$posX Y:$posY Radius:$radius Colour:$colour"
+    //% image.shadow="screen_image_picker"
+    //% colour.shadow="colorNumberPicker"
     export function imageDrawCircle(image: Image, posX: number, posY: number, radius: number, colour: number): Image {
         //Parametric circle drawing / Parametric equation of a circle
         for (let angle = 0; angle != 360; angle += 1) {
@@ -387,7 +395,58 @@ namespace GraphicsUtils {
      */
     //% block
     //% blockId="floodFill" block="Flood Fill Image:$image X:$posX Y:$posY Colour:$newColour"
+    //% image.shadow="screen_image_picker"
+    //% newColour.shadow="colorNumberPicker"
     export function floodFill(image: Image, posX: number, posY: number, newColour: number): Image {
+        // recursion flood fill https://www.geeksforgeeks.org/dsa/flood-fill-algorithm/
+        // Check that the starting position is valid
+        if (posX < 0 || posX >= image.width || posY < 0 || posY >= image.height) {
+            return image;
+        }
+
+        const oldColour = image.getPixel(posX, posY);
+        if (oldColour == newColour) {
+            return image;
+        }
+
+        let stack: number[][] = [];
+        stack.push([posX, posY]);
+
+        while (stack.length > 0) {
+            // Take the next pixel from the stack
+            let pos = stack.pop();
+            let x = pos[0];
+            let y = pos[1];
+
+            if (x < 0 || x >= image.width || y < 0 || y >= image.height) {
+                continue;
+            }
+
+            if (image.getPixel(x, y) != oldColour) {
+                continue;
+            }
+
+            image.setPixel(x, y, newColour);
+            stack.push([x + 1, y]);
+            stack.push([x - 1, y]);
+            stack.push([x, y + 1]);
+            stack.push([x, y - 1]);
+        }
+
+        return image;
+    }
+
+
+    /**
+     * TileMap Flood fill. (WIP)
+     * @param image The target image to colour fill.
+     * @param posX The starting X position.
+     * @param posY The starting Y position.
+     * @param newColour The new colour index (0-20).
+     */
+    //% block
+    //% blockId="floodFillTileMap" block="Flood Fill Image:$image X:$posX Y:$posY Colour:$newColour"
+    export function floodFillTileMap(image: Image, posX: number, posY: number, newColour: number): Image {
         // recursion flood fill https://www.geeksforgeeks.org/dsa/flood-fill-algorithm/
         // Check that the starting position is valid
         if (posX < 0 || posX >= image.width || posY < 0 || posY >= image.height) {
