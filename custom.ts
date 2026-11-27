@@ -2,6 +2,17 @@
 * Simple library by me to provide functions and tools to calculate specific math related needs and other specilised tasks.
 * Intended for people who already know how to write these functions and already understand Angles, Distances and more.
 * I advice teaching yourself this not just use this and create something learn how todo it then use this.
+*
+* Notes:
+* //% myBool.shadow="toggleTrueFalse"
+* //% myTime.shadow="timePicker"
+* //% myKind.shadow="spritekind"
+* //% myImage.shadow="screen_image_picker"
+* //% myColor.shadow="colorindexpicker"
+* //% myList.shadow="lists_create_with"
+* //% myList.defl="screen_image_picker" // Default item for the list
+*
+* https://makecode.com/defining-blocks
 */
 
 const ITER_LIMIT = 65033;
@@ -445,17 +456,27 @@ namespace GraphicsUtils {
      * @param newColour The new colour index (0-20).
      */
     //% block
-    //% blockId="floodFillTileMap" block="Flood Fill Image:$image X:$posX Y:$posY Colour:$newColour"
-    export function floodFillTileMap(image: Image, posX: number, posY: number, newColour: number): Image {
+    //% blockId="floodFillTileMap" block="Flood Fill TileMap TargetTile:$targetTile NewTile:$newTile X:$posX Y:$posY"
+    //% targetTile.shadow=tileset_tile_picker
+    //% newTile.shadow=tileset_tile_picker
+    export function floodFillTileMap(targetTile: Image, newTile: Image , posX: number, posY: number): void {
         // recursion flood fill https://www.geeksforgeeks.org/dsa/flood-fill-algorithm/
+        
+        if (!PixelUtils.isTilemapPresent()) {
+            return 
+        }
+        let tileMap = game.currentScene().tileMap
+        
         // Check that the starting position is valid
-        if (posX < 0 || posX >= image.width || posY < 0 || posY >= image.height) {
-            return image;
+        if (posX < 0 || posX >= tileMap.areaWidth() || posY < 0 || posY >= tileMap.areaHeight()) {
+            return;
         }
 
-        const oldColour = image.getPixel(posX, posY);
-        if (oldColour == newColour) {
-            return image;
+        const oldLocation = tileMap.getTile(posX, posY);
+        const oldTile = oldLocation.tileSet;
+
+        if (oldLocation.getImage() == newTile) {
+            return;
         }
 
         let stack: number[][] = [];
@@ -467,22 +488,24 @@ namespace GraphicsUtils {
             let x = pos[0];
             let y = pos[1];
 
-            if (x < 0 || x >= image.width || y < 0 || y >= image.height) {
+            if (x < 0 || x >= tileMap.areaWidth() || y < 0 || y >= tileMap.areaHeight()) {
                 continue;
             }
 
-            if (image.getPixel(x, y) != oldColour) {
+            let tempLocation = tileMap.getTile(x, y);
+            if (tempLocation.getImage() != targetTile) {
                 continue;
             }
 
-            image.setPixel(x, y, newColour);
+            const index = tileMap.getImageType(newTile);
+            tileMap.setTileAt(x, y, index);
             stack.push([x + 1, y]);
             stack.push([x - 1, y]);
             stack.push([x, y + 1]);
             stack.push([x, y - 1]);
         }
 
-        return image;
+        return;
     }
 }
 

@@ -19,6 +19,13 @@ Simple extension that provides math and other utility functions for arcade makec
 * **Time Delay MS** - Milliseconds Delay tracking object.
 * **Sprite Raycast** - Used to project raycast to detect whether sprites within the path. Only effects sprites ignores tilempas.
 * **Is Tilemap Present** - Used to check if a tilemap is loaded or not.
+#### Graphics Utils:
+* **Bresenham's line draw** - Draws a line to and from postion within a image and specified colour.
+* **Midpoint Circle Draw** - Draws circle in specific location with specific radius and colour.
+* **Midpoint Circle Draw Filled** - Draws circle in specific location with specific radius and colour. Fills the inside of the circle.
+* **Parametric Circle Draw** - Draws a cicrle using angles. Slower compared to midpoint.
+* **Flood Fill** - Replaces and fills the neighbouring colour within an image.
+
 So now i don't have to keep writing all these commands manually each time lol.
 
 ## Use as Extension
