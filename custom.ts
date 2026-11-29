@@ -246,6 +246,154 @@ class HitResultTileMap {
  */
 //% weight=100 color=#990099 icon=""
 namespace GraphicsUtils {
+    // Perlin noise
+    export function hash(x: number, y: number, seed: number) {
+        let value = x * 374761393 + y * 668265263 + seed * 1442695041;
+        value = (value ^ (value >> 13)) * 1274126177;
+        value = value ^ (value >> 16);
+        value = Math.abs(value);
+        return value % 2147483647;
+    }
+
+    export function getGradient(gridX: number, gridY: number, seed: number) {
+        let randomValue = hash(gridX, gridY, seed);
+        let angle = randomValue * 2 * Math.PI;
+        let gradientX = Math.cos(angle);
+        let gradientY = Math.sin(angle);
+        return [gradientX, gradientY];
+    }
+
+    export function fade(t: number) {
+        return 6 * t ^ 5 - 15 * t ^ 4 + 10 * t ^ 3;
+    }
+
+    export function gradientDot(gridX: number, gridY: number, pointX: number, pointY: number, seed: number) {
+        let gradient = getGradient(gridX, gridY, seed);
+        let displacementX = pointX - gridX;
+        let displacementY = pointY - gridY;
+        return gradient[0] * displacementX + gradient[1] * displacementY;
+    }
+
+    export function lerp(a: number, b: number, t:number) {
+        return a + t * (b - a);
+    }
+
+    export function perlinNoise(x: number, y: number, seed: number) {
+        // Find surrounding grid coordinates
+        let x0 = Math.floor(x);
+        let y0 = Math.floor(y);
+        let x1 = x0 + 1;
+        let y1 = y0 + 1;
+
+        // Calculate interpolation distances
+        let sx = x - x0;
+        let sy = y - y0;
+
+        // Smooth interpolation distances
+        let u = fade(sx);
+        let v = fade(sy);
+
+        // Calculate corner contributions
+        let n00 = gradientDot(x0, y0, x, y, seed);
+        let n10 = gradientDot(x1, y0, x, y, seed);
+        let n01 = gradientDot(x0, y1, x, y, seed);
+        let n11 = gradientDot(x1, y1, x, y, seed);
+
+        // Interpolate horizontally
+        let nx0 = lerp(n00, n10, u);
+        let nx1 = lerp(n01, n11, u);
+        
+        // Interpolate vertically
+        return lerp(nx0, nx1, v);
+    }
+
+    /* // TODO implement this.
+    FUNCTION FractalNoise(x, y, seed)
+
+    total = 0
+
+    amplitude = 1
+    frequency = 1
+
+    maxAmplitude = 0
+
+    octaves = 5
+
+    persistence = 0.5
+    lacunarity = 2
+
+    FOR octave = 0 TO octaves - 1
+
+        noiseValue = PerlinNoise(
+            x * frequency,
+            y * frequency,
+            seed + octave
+        )
+
+        total = total + noiseValue * amplitude
+
+        maxAmplitude = maxAmplitude + amplitude
+
+        amplitude = amplitude * persistence
+
+        frequency = frequency * lacunarity
+
+    END FOR
+
+    RETURN total / maxAmplitude
+
+END FUNCTION
+     */
+
+/* TODO implement this.
+FUNCTION GenerateTerrain(width, height, seed)
+
+    FOR y = 0 TO height - 1
+
+        FOR x = 0 TO width - 1
+
+            noise = FractalNoise(
+                x * 0.04,
+                y * 0.04,
+                seed
+            )
+
+            normalized = (noise + 1) / 2
+
+            IF normalized < 0.20 THEN
+
+                colour = DEEP_WATER
+
+            ELSE IF normalized < 0.35 THEN
+
+                colour = SHALLOW_WATER
+
+            ELSE IF normalized < 0.45 THEN
+
+                colour = SAND
+
+            ELSE IF normalized < 0.65 THEN
+
+                colour = GRASS
+
+            ELSE IF normalized < 0.80 THEN
+
+                colour = ROCK
+
+            ELSE
+
+                colour = SNOW
+
+            END IF
+
+            SET_PIXEL(x, y, colour)
+
+        END FOR
+
+    END FOR
+
+END FUNCTION
+*/
 
     /**
      * Brensenham's line draw within a provided image.

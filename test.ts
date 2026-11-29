@@ -298,6 +298,18 @@ function testPair() {
     console.log("Pair Data type test ends")
 }
 
+function testPerlinAndHash() {
+    console.log(GraphicsUtils.hash(10, 10, 111))
+    console.log(GraphicsUtils.hash(12, 12, 111))
+    console.log(GraphicsUtils.hash(12, 12, 222))
+
+    for(let x = 0; x != 10; x++) {
+        for (let y = 0; y != 10; y++) {
+            console.log(GraphicsUtils.perlinNoise(x, y, 111))
+        }
+    }
+}
+
 PixelUtils.showStats();
 testPair();
 testDistance();
@@ -307,3 +319,4 @@ testVelocity();
 testRaycast();
 testPathFinding();
 testPallet();
+testPerlinAndHash();
