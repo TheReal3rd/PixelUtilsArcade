@@ -15,6 +15,10 @@
 * https://makecode.com/defining-blocks
 */
 
+let _tx = 0;
+let _ty = 0;
+let _tv = 0;
+
 const ITER_LIMIT = 65033;
 const DIRECTIONS = [[0, 1], [0, -1] ,[1, 0], [-1, 0]]
 const DEFAULT_PALLET = hex`
@@ -248,11 +252,14 @@ class HitResultTileMap {
 namespace GraphicsUtils {
     // Perlin noise
     export function hash(x: number, y: number, seed: number) {
-        let value = x * 374761393 + y * 668265263 + seed * 1442695041;
-        value = (value ^ (value >> 13)) * 1274126177;
-        value = value ^ (value >> 16);
-        value = Math.abs(value);
-        return value % 2147483647;
+        let value = Math.imul(x, 374761393);
+        value = (value + Math.imul(y, 668265263)) | 0;
+        value = (value + Math.imul(seed, 1442695041)) | 0;
+
+        value = Math.imul(value ^ (value >>> 13), 1274126177);
+        value = (value ^ (value >>> 16)) >>> 0;
+
+        return value / 4294967296;
     }
 
     export function getGradient(gridX: number, gridY: number, seed: number) {
@@ -264,7 +271,7 @@ namespace GraphicsUtils {
     }
 
     export function fade(t: number) {
-        return 6 * t ^ 5 - 15 * t ^ 4 + 10 * t ^ 3;
+        return 6 * (t ** 5) - 15 * (t ** 4) + 10 * (t ** 3);
     }
 
     export function gradientDot(gridX: number, gridY: number, pointX: number, pointY: number, seed: number) {
@@ -307,94 +314,55 @@ namespace GraphicsUtils {
         return lerp(nx0, nx1, v);
     }
 
-    /* // TODO implement this.
-    FUNCTION FractalNoise(x, y, seed)
+    export function fractalNoise(x: number, y: number, seed: number) {
+        let total = 0;
+        let amplitude = 1;
+        let frequency = 1;
+        let maxAmplitude = 0;
+        let octaves = 5;
+        let persistence = 0.5;
+        let lacunarity = 2;
 
-    total = 0
+        for(let octave = 0; octave != octaves; octave++) {
+            let noiseValue = perlinNoise(x * frequency, y * frequency, seed + octave);
 
-    amplitude = 1
-    frequency = 1
+            total += noiseValue * amplitude;
+            maxAmplitude = maxAmplitude + amplitude;
+            amplitude = amplitude * persistence;
+            frequency = frequency * lacunarity;
+        }
 
-    maxAmplitude = 0
+        return total / maxAmplitude;
+    }
 
-    octaves = 5
+    //% blockId="terrainX" block="terrain x"
+    export function terrainX(): number { return _tx; }
 
-    persistence = 0.5
-    lacunarity = 2
+    //% blockId="terrainY" block="terrain y"
+    export function terrainY(): number { return _ty; }
 
-    FOR octave = 0 TO octaves - 1
+    //% blockId="terrainValue" block="terrain value"
+    export function terrainValue(): number { return _tv; }
 
-        noiseValue = PerlinNoise(
-            x * frequency,
-            y * frequency,
-            seed + octave
-        )
-
-        total = total + noiseValue * amplitude
-
-        maxAmplitude = maxAmplitude + amplitude
-
-        amplitude = amplitude * persistence
-
-        frequency = frequency * lacunarity
-
-    END FOR
-
-    RETURN total / maxAmplitude
-
-END FUNCTION
-     */
-
-/* TODO implement this.
-FUNCTION GenerateTerrain(width, height, seed)
-
-    FOR y = 0 TO height - 1
-
-        FOR x = 0 TO width - 1
-
-            noise = FractalNoise(
-                x * 0.04,
-                y * 0.04,
-                seed
-            )
-
-            normalized = (noise + 1) / 2
-
-            IF normalized < 0.20 THEN
-
-                colour = DEEP_WATER
-
-            ELSE IF normalized < 0.35 THEN
-
-                colour = SHALLOW_WATER
-
-            ELSE IF normalized < 0.45 THEN
-
-                colour = SAND
-
-            ELSE IF normalized < 0.65 THEN
-
-                colour = GRASS
-
-            ELSE IF normalized < 0.80 THEN
-
-                colour = ROCK
-
-            ELSE
-
-                colour = SNOW
-
-            END IF
-
-            SET_PIXEL(x, y, colour)
-
-        END FOR
-
-    END FOR
-
-END FUNCTION
-*/
-
+    //% blockId="generateTerrain"
+    //% block="Gen Terrain Width:$width Height:$height Seed:$seed ScaleFactor:$scaleFactor | for each pixel"
+    //% topblock=false
+    //% forceStatement=true
+    //% width.shadow="math_number"
+    //% height.shadow="math_number"
+    //% seed.shadow="math_number"
+    export function generateTerrain(width: number, height: number, seed: number, scaleFactor: number = 0.04, handler: () => void) {
+        for (let x = 0; x < width; x++) {
+            for (let y = 0; y < height; y++) {
+                let noise = fractalNoise(x * scaleFactor, y * scaleFactor, seed);
+                _tx = x;
+                _ty = y;
+                _tv = Math.max(0, Math.min(1, (noise + 1) / 2));
+                handler();
+            }
+        }
+    }
+    
     /**
      * Brensenham's line draw within a provided image.
      * @params image the image to draw the line upon.
