@@ -19,6 +19,18 @@ let _tx = 0;
 let _ty = 0;
 let _tv = 0;
 
+const GRADIENTS = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+
+    [0.7071, 0.7071],
+    [-0.7071, 0.7071],
+    [0.7071, -0.7071],
+    [-0.7071, -0.7071]
+];
+
 const ITER_LIMIT = 65033;
 const DIRECTIONS = [[0, 1], [0, -1] ,[1, 0], [-1, 0]]
 const DEFAULT_PALLET = hex`
@@ -263,22 +275,24 @@ namespace GraphicsUtils {
     }
 
     export function getGradient(gridX: number, gridY: number, seed: number) {
-        let randomValue = hash(gridX, gridY, seed);
-        let angle = randomValue * 2 * Math.PI;
-        let gradientX = Math.cos(angle);
-        let gradientY = Math.sin(angle);
-        return [gradientX, gradientY];
+        let index = (hash(gridX, gridY, seed) * 8) | 0;
+        return GRADIENTS[index];
     }
 
     export function fade(t: number) {
-        return 6 * (t ** 5) - 15 * (t ** 4) + 10 * (t ** 3);
+        return t * t * t * (t * (t * 6 - 15) + 10);
     }
 
     export function gradientDot(gridX: number, gridY: number, pointX: number, pointY: number, seed: number) {
-        let gradient = getGradient(gridX, gridY, seed);
+        let index = (hash(gridX, gridY, seed) * 8) | 0;
+
         let displacementX = pointX - gridX;
         let displacementY = pointY - gridY;
-        return gradient[0] * displacementX + gradient[1] * displacementY;
+
+        let gradient = GRADIENTS[index];
+
+        return gradient[0] * displacementX +
+            gradient[1] * displacementY;
     }
 
     export function lerp(a: number, b: number, t:number) {
@@ -307,32 +321,36 @@ namespace GraphicsUtils {
         let n11 = gradientDot(x1, y1, x, y, seed);
 
         // Interpolate horizontally
-        let nx0 = lerp(n00, n10, u);
-        let nx1 = lerp(n01, n11, u);
-        
+        let nx0 = n00 + u * (n10 - n00);
+        let nx1 = n01 + u * (n11 - n01);
+
         // Interpolate vertically
-        return lerp(nx0, nx1, v);
+        return nx0 + v * (nx1 - nx0);
     }
 
     export function fractalNoise(x: number, y: number, seed: number) {
+
         let total = 0;
         let amplitude = 1;
-        let frequency = 1;
-        let maxAmplitude = 0;
-        let octaves = 5;
-        let persistence = 0.5;
-        let lacunarity = 2;
 
-        for(let octave = 0; octave != octaves; octave++) {
-            let noiseValue = perlinNoise(x * frequency, y * frequency, seed + octave);
+        let sampleX = x;
+        let sampleY = y;
 
-            total += noiseValue * amplitude;
-            maxAmplitude = maxAmplitude + amplitude;
-            amplitude = amplitude * persistence;
-            frequency = frequency * lacunarity;
+        for (let octave = 0; octave < 5; octave++) {
+
+            total += perlinNoise(
+                sampleX,
+                sampleY,
+                seed + octave
+            ) * amplitude;
+
+            amplitude *= 0.5;
+
+            sampleX *= 2;
+            sampleY *= 2;
         }
 
-        return total / maxAmplitude;
+        return total / 1.9375;
     }
 
     //% blockId="terrainX" block="terrain x"
@@ -1198,27 +1216,22 @@ namespace PixelUtils {
 
     //TODO THIS!!!
     //% block
-    //% blockId="guiPositionCalculator" block="World To Screen Position TargetSprite:$targetSprite PlayerSprite:$playerSprite"
-    export function guiPositionCalculator(targetSprite:Sprite, playerSprite: Sprite) : Array<number> {
-        /* X_range = 80
-    # Y_range = 60
-    # tile_size = 16
-    # map_size = ? (200)
-    # tile_size * map_size - (X_range or Y_range)
-    # So no real point making it dynamic as you can't. (So i made it dynamic. :D)
-        return [clamp(80, (16 * levelSizes[levelID][0]) - 80, playerOne.x) - (scene.screen_width() - textSprite.width) / 2,
-        clamp(60, (16 * levelSizes[levelID][1]) - 60, playerOne.y) - (scene.screen_height() - textSprite.height) / 2]
-        */
-        //tileMapWidth = 
+    //% blockId="guiPositionCalculator"
+    //% block="World To Screen Position TargetSprite:$targetSprite PlayerSprite:$playerSprite"
+    export function guiPositionCalculator(targetSprite: Sprite, playerSprite: Sprite): Array<number> {
 
-        const tilemap = game.currentScene().tileMap;
-        const width = tilemap.areaHeight() >> tilemap.scale
-        const height = tilemap.areaWidth() >> tilemap.scale
-        console.log(scene.cameraProperty(CameraProperty.X))
-        return [
-            clamp(80, (16 * width) - 80, playerSprite.x) - (scene.screenWidth() - targetSprite.width) / 2,
-            clamp(60, (16 * height) - 60, playerSprite.y) - (scene.screenHeight() - targetSprite.height) / 2
-        ]
+        // Get the camera's world-space top-left position.
+        const cameraX = scene.cameraProperty(CameraProperty.Left);
+        const cameraY = scene.cameraProperty(CameraProperty.Top);
+
+        // Convert the player's world position into screen coordinates.
+        const screenX = playerSprite.x - cameraX;
+        const screenY = playerSprite.y - cameraY;
+
+        // Make the target sprite ignore camera movement.
+        targetSprite.setFlag(SpriteFlag.RelativeToCamera, true);
+
+        return [screenX, screenY];
     }
 
 
